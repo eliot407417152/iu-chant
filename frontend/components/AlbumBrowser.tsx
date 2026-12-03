@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { coverSrc } from "@/lib/config";
+import { coverFallbackSrc, coverSrc } from "@/lib/config";
 import type { Album, SongSummary } from "@/lib/types";
 import { formatDate, formatDuration } from "@/lib/format";
 
@@ -24,7 +24,24 @@ function hue(id: string): number {
 function Cover({ album }: { album: Album }) {
   if (album.coverUrl) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img className="cover" src={coverSrc(album.coverUrl)} alt={`${album.title} 封面`} />;
+    const fallback = coverFallbackSrc(album.coverUrl);
+    return (
+      <img
+        className="cover"
+        src={coverSrc(album.coverUrl)}
+        alt={`${album.title} 封面`}
+        loading="lazy"
+        decoding="async"
+        onError={(e) => {
+          // 前端的 /covers 讀不到時，改直接向後端要（只試一次，避免無限重試）
+          const img = e.currentTarget;
+          if (fallback && img.dataset.fallback !== "1") {
+            img.dataset.fallback = "1";
+            img.src = fallback;
+          }
+        }}
+      />
+    );
   }
   const h = hue(album.id);
   return (

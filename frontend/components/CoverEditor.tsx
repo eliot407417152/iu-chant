@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { coverSrc, PUBLIC_API_URL } from "@/lib/config";
+import { coverFallbackSrc, coverSrc, PUBLIC_API_URL } from "@/lib/config";
 import { resizeToJpeg } from "@/lib/image";
 
 interface Props {
@@ -74,7 +74,20 @@ export default function CoverEditor({ slug, title, coverUrl, adminKey, onAuthFai
     <div className="cover-editor">
       {coverUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img className="cover-thumb" src={coverSrc(coverUrl)} alt={`${title} 封面`} />
+        <img
+          className="cover-thumb"
+          src={coverSrc(coverUrl)}
+          alt={`${title} 封面`}
+          onError={(e) => {
+            // 前端的 /covers 讀不到時，改直接向後端要（只試一次）
+            const img = e.currentTarget;
+            const fallback = coverFallbackSrc(coverUrl);
+            if (fallback && img.dataset.fallback !== "1") {
+              img.dataset.fallback = "1";
+              img.src = fallback;
+            }
+          }}
+        />
       ) : (
         <div className="cover-thumb cover-thumb-empty" aria-hidden="true">無封面</div>
       )}
